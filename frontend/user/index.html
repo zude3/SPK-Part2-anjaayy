@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPK Bengkel Motor - Rekomendasi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { background: #f0f4f8; }
+    .header-bg { background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%); }
+    .card { box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+    .slider-container input[type=range] { -webkit-appearance: none; height: 6px; border-radius: 3px; background: #e2e8f0; outline: none; }
+    .slider-container input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #2563eb; cursor: pointer; box-shadow: 0 2px 6px rgba(37,99,235,0.4); }
+    .result-card { transition: all 0.3s; }
+    .result-card:hover { transform: translateY(-2px); }
+    .rank-1 { border-left: 4px solid #22c55e; background: linear-gradient(135deg, #f0fdf4, #dcfce7); }
+    .rank-2 { border-left: 4px solid #3b82f6; background: linear-gradient(135deg, #eff6ff, #dbeafe); }
+    .rank-3 { border-left: 4px solid #3b82f6; background: linear-gradient(135deg, #eff6ff, #dbeafe); }
+    .rank-4 { border-left: 4px solid #f59e0b; background: linear-gradient(135deg, #fffbeb, #fef3c7); }
+    .rank-5 { border-left: 4px solid #ef4444; background: linear-gradient(135deg, #fef2f2, #fee2e2); }
+    .badge-sangat { background: #dcfce7; color: #15803d; }
+    .badge-direk { background: #dbeafe; color: #1d4ed8; }
+    .badge-pertimbang { background: #fef3c7; color: #b45309; }
+    .badge-opsi { background: #fee2e2; color: #b91c1c; }
+    .step-active { background: #2563eb; color: white; }
+    .step-done { background: #22c55e; color: white; }
+    .step-inactive { background: #e2e8f0; color: #94a3b8; }
+    .progress-bar { transition: width 0.5s ease; }
+    .bobot-warning { animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+  </style>
+</head>
+<body class="min-h-screen">
+
+<!-- Header -->
+<header class="header-bg text-white py-4 px-6 sticky top-0 z-30">
+  <div class="max-w-4xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="bg-white bg-opacity-20 p-2 rounded-lg">
+        <i class="fas fa-motorcycle text-xl"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-lg">SPK Bengkel Motor</h1>
+        <p class="text-blue-200 text-xs">Metode SAW - Rekomendasi Bengkel Terbaik</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="bg-white bg-opacity-20 text-white text-xs px-3 py-1 rounded-full" id="user-greeting">Halo, Pengguna</span>
+      <button onclick="window.location.href='/'" class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white text-xs px-3 py-1.5 rounded-lg transition-all">
+        <i class="fas fa-home mr-1"></i>Beranda
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-4xl mx-auto p-4 md:p-6">
+
+  <!-- Step Indicator -->
+  <div class="flex items-center justify-center gap-2 mb-6">
+    <div class="flex items-center gap-2" id="step-1-indicator">
+      <div class="step-active w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">1</div>
+      <span class="text-sm font-medium text-gray-700 hidden sm:block">Atur Bobot</span>
+    </div>
+    <div class="w-8 h-0.5 bg-gray-300" id="line-1"></div>
+    <div class="flex items-center gap-2" id="step-2-indicator">
+      <div class="step-inactive w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" id="step-2-circle">2</div>
+      <span class="text-sm font-medium text-gray-400 hidden sm:block" id="step-2-text">Hasil</span>
+    </div>
+    <div class="w-8 h-0.5 bg-gray-300" id="line-2"></div>
+    <div class="flex items-center gap-2" id="step-3-indicator">
+      <div class="step-inactive w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" id="step-3-circle">3</div>
+      <span class="text-sm font-medium text-gray-400 hidden sm:block" id="step-3-text">Detail</span>
+    </div>
+  </div>
+
+  <!-- ===== STEP 1: ATUR BOBOT ===== -->
+  <div id="step-bobot">
+    <div class="bg-white rounded-2xl card p-6 mb-5">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="bg-blue-100 p-2 rounded-lg"><i class="fas fa-sliders text-blue-600"></i></div>
+        <div>
+          <h2 class="font-semibold text-gray-800">Atur Bobot Kepentingan Kriteria</h2>
+          <p class="text-gray-500 text-sm">Sesuaikan bobot sesuai prioritas Anda. Total harus 100%.</p>
+        </div>
+      </div>
+
+      <!-- Total Bobot Indicator -->
+      <div class="bg-gray-50 rounded-xl p-4 mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-medium text-gray-600">Total Poin</span>
+          <span id="total-bobot-text" class="text-lg font-bold text-blue-600">0 poin</span>
+        </div>
+        <div class="bg-gray-200 rounded-full h-3 overflow-hidden">
+          <div id="progress-bobot" class="progress-bar h-full bg-blue-500 rounded-full" style="width:0%"></div>
+        </div>
+        <p id="bobot-status" class="text-xs mt-2 text-gray-400">Geser slider untuk menentukan tingkat kepentingan tiap kriteria</p>
+        <p class="text-xs mt-1 text-gray-400"><i class="fas fa-info-circle mr-1"></i>Nilai input → bobot aktual (%) dihitung otomatis secara proporsional</p>
+      </div>
+
+      <!-- Slider Kriteria -->
+      <div id="slider-kriteria" class="space-y-5"></div>
+
+      <!-- Tombol Reset & Hitung -->
+      <div class="flex gap-3 mt-6">
+        <button onclick="resetBobot()" class="flex-1 border border-gray-300 text-gray-600 py-3 rounded-xl hover:bg-gray-50 font-medium transition-all">
+          <i class="fas fa-undo mr-2"></i>Reset Default
+        </button>
+        <button onclick="hitungSPK()" id="btn-hitung"
+          class="flex-2 bg-blue-600 hover:bg-blue-700 text-white py-3 px-8 rounded-xl font-semibold transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+          <i class="fas fa-calculator"></i>
+          <span>Hitung Rekomendasi</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Info Kriteria -->
+    <div class="bg-white rounded-2xl card p-5">
+      <h3 class="font-semibold text-gray-700 mb-3"><i class="fas fa-info-circle text-blue-500 mr-2"></i>Informasi Kriteria</h3>
+      <div id="info-kriteria" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ===== STEP 2: HASIL ===== -->
+  <div id="step-hasil" class="hidden">
+    <div class="bg-white rounded-2xl card p-6 mb-5">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-3">
+          <div class="bg-green-100 p-2 rounded-lg"><i class="fas fa-trophy text-green-600"></i></div>
+          <div>
+            <h2 class="font-semibold text-gray-800">Hasil Rekomendasi</h2>
+            <p class="text-gray-500 text-sm">Berdasarkan bobot yang Anda tentukan</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportPDF()" class="bg-red-500 hover:bg-red-600 text-white text-xs px-3 py-2 rounded-lg transition-all">
+            <i class="fas fa-file-pdf mr-1"></i>PDF
+          </button>
+          <button onclick="showStep('bobot')" class="border border-gray-300 text-gray-600 text-xs px-3 py-2 rounded-lg hover:bg-gray-50">
+            <i class="fas fa-arrow-left mr-1"></i>Ubah Bobot
+          </button>
+        </div>
+      </div>
+
+      <!-- Rekomendasi Utama -->
+      <div id="rekomendasi-utama" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl p-5 mb-5"></div>
+
+      <!-- Daftar Ranking -->
+      <div id="daftar-ranking" class="space-y-3 mb-5"></div>
+
+      <!-- Chart -->
+      <div class="bg-gray-50 rounded-xl p-4">
+        <h3 class="font-semibold text-gray-700 mb-3 text-sm"><i class="fas fa-chart-bar text-blue-500 mr-2"></i>Grafik Nilai Preferensi</h3>
+        <canvas id="chart-hasil" height="120"></canvas>
+      </div>
+    </div>
+
+    <button onclick="showStep('detail')" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-semibold transition-all">
+      <i class="fas fa-table mr-2"></i>Lihat Tabel Detail Perhitungan
+    </button>
+  </div>
+
+  <!-- ===== STEP 3: DETAIL ===== -->
+  <div id="step-detail" class="hidden">
+    <div class="bg-white rounded-2xl card p-6 mb-5">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-3">
+          <div class="bg-purple-100 p-2 rounded-lg"><i class="fas fa-table text-purple-600"></i></div>
+          <h2 class="font-semibold text-gray-800">Detail Perhitungan SAW</h2>
+        </div>
+        <button onclick="showStep('hasil')" class="border border-gray-300 text-gray-600 text-xs px-3 py-2 rounded-lg hover:bg-gray-50">
+          <i class="fas fa-arrow-left mr-1"></i>Kembali
+        </button>
+      </div>
+
+      <!-- Bobot yang digunakan -->
+      <div class="mb-5">
+        <h3 class="font-medium text-gray-700 mb-2 text-sm">Bobot yang Digunakan</h3>
+        <div id="detail-bobot" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Matriks Keputusan -->
+      <div class="mb-5">
+        <h3 class="font-medium text-gray-700 mb-2 text-sm">1. Matriks Keputusan</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse" id="tabel-matriks"></table>
+        </div>
+      </div>
+
+      <!-- Matriks Normalisasi -->
+      <div class="mb-5">
+        <h3 class="font-medium text-gray-700 mb-2 text-sm">2. Matriks Normalisasi</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse" id="tabel-normalisasi"></table>
+        </div>
+      </div>
+
+      <!-- Nilai Preferensi -->
+      <div>
+        <h3 class="font-medium text-gray-700 mb-2 text-sm">3. Nilai Preferensi & Ranking</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse" id="tabel-preferensi"></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex gap-3">
+      <button onclick="showStep('bobot')" class="flex-1 border border-gray-300 text-gray-600 py-3 rounded-xl hover:bg-gray-50 font-medium">
+        <i class="fas fa-redo mr-2"></i>Hitung Ulang
+      </button>
+      <button onclick="exportPDF()" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-semibold">
+        <i class="fas fa-file-pdf mr-2"></i>Export PDF
+      </button>
+    </div>
+  </div>
+
+</main>
+
+<!-- Loading Overlay -->
+<div id="loading" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+  <div class="bg-white rounded-2xl p-8 text-center">
+    <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+    <p class="text-gray-700 font-medium">Menghitung rekomendasi...</p>
+  </div>
+</div>
+
+<script src="../js/user.js"></script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - SPK Bengkel Motor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    .sidebar { background: linear-gradient(180deg, #1e3a5f 0%, #1e40af 100%); }
+    .nav-item { transition: all 0.2s; }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.15); border-left: 3px solid #60a5fa; }
+    .nav-item.active { background: rgba(255,255,255,0.2); }
+    .card { box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+    .table-row:hover { background: #f0f7ff; }
+    .badge-benefit { background: #dcfce7; color: #16a34a; }
+    .badge-cost { background: #fee2e2; color: #dc2626; }
+    .modal-overlay { background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+    .btn-primary:hover { background: linear-gradient(135deg, #1d4ed8, #1e40af); }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .btn-danger:hover { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+    .btn-success { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .btn-success:hover { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .sidebar-collapsed { width: 70px; }
+    .sidebar-collapsed .nav-text, .sidebar-collapsed .sidebar-title, .sidebar-collapsed .sidebar-subtitle { display: none; }
+    .content-area { transition: margin-left 0.3s; }
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; z-index: 50; height: 100vh; transform: translateX(-100%); transition: transform 0.3s; }
+      .sidebar.open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans">
+
+<!-- Sidebar -->
+<aside id="sidebar" class="sidebar fixed left-0 top-0 h-full w-64 text-white z-40 transition-all duration-300">
+  <div class="p-5 border-b border-blue-700">
+    <div class="flex items-center gap-3">
+      <div class="bg-blue-400 bg-opacity-30 p-2 rounded-lg">
+        <i class="fas fa-motorcycle text-xl"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-lg sidebar-title">SPK Bengkel</h1>
+        <p class="text-blue-300 text-xs sidebar-subtitle">Panel Admin</p>
+      </div>
+    </div>
+  </div>
+
+  <nav class="p-3 mt-2">
+    <p class="text-blue-400 text-xs font-semibold uppercase px-3 mb-2 nav-text">Menu</p>
+    <a href="#" onclick="showPage('dashboard')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg mb-1 active" id="nav-dashboard">
+      <i class="fas fa-chart-pie w-5 text-center"></i>
+      <span class="nav-text">Dashboard</span>
+    </a>
+    <a href="#" onclick="showPage('kriteria')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg mb-1" id="nav-kriteria">
+      <i class="fas fa-list-check w-5 text-center"></i>
+      <span class="nav-text">Kriteria</span>
+    </a>
+    <a href="#" onclick="showPage('alternatif')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg mb-1" id="nav-alternatif">
+      <i class="fas fa-store w-5 text-center"></i>
+      <span class="nav-text">Alternatif</span>
+    </a>
+    <a href="#" onclick="showPage('riwayat')" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg mb-1" id="nav-riwayat">
+      <i class="fas fa-history w-5 text-center"></i>
+      <span class="nav-text">Riwayat</span>
+    </a>
+  </nav>
+
+  <div class="absolute bottom-0 left-0 right-0 p-3 border-t border-blue-700">
+    <div class="flex items-center gap-3 px-3 py-2 mb-2">
+      <div class="bg-blue-400 bg-opacity-30 w-8 h-8 rounded-full flex items-center justify-center">
+        <i class="fas fa-user text-sm"></i>
+      </div>
+      <div class="nav-text">
+        <p class="text-sm font-medium" id="admin-name">Admin</p>
+        <p class="text-blue-300 text-xs">Administrator</p>
+      </div>
+    </div>
+    <button onclick="logout()" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-300 hover:text-red-200">
+      <i class="fas fa-sign-out-alt w-5 text-center"></i>
+      <span class="nav-text">Logout</span>
+    </button>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<div class="ml-64 transition-all duration-300" id="main-content">
+  <!-- Topbar -->
+  <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleSidebar()" class="text-gray-500 hover:text-gray-700 lg:hidden">
+        <i class="fas fa-bars text-xl"></i>
+      </button>
+      <h2 class="text-lg font-semibold text-gray-700" id="page-title">Dashboard</h2>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="bg-blue-100 text-blue-700 text-xs px-3 py-1 rounded-full font-medium">
+        <i class="fas fa-shield-alt mr-1"></i>Admin
+      </span>
+    </div>
+  </header>
+
+  <main class="p-6">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="page-dashboard">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+        <div class="bg-white rounded-xl p-5 card flex items-center gap-4">
+          <div class="bg-blue-100 p-3 rounded-xl"><i class="fas fa-list-check text-blue-600 text-xl"></i></div>
+          <div>
+            <p class="text-gray-500 text-sm">Total Kriteria</p>
+            <p class="text-2xl font-bold text-gray-800" id="stat-kriteria">-</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-5 card flex items-center gap-4">
+          <div class="bg-green-100 p-3 rounded-xl"><i class="fas fa-store text-green-600 text-xl"></i></div>
+          <div>
+            <p class="text-gray-500 text-sm">Total Alternatif</p>
+            <p class="text-2xl font-bold text-gray-800" id="stat-alternatif">-</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-5 card flex items-center gap-4">
+          <div class="bg-purple-100 p-3 rounded-xl"><i class="fas fa-history text-purple-600 text-xl"></i></div>
+          <div>
+            <p class="text-gray-500 text-sm">Total Perhitungan</p>
+            <p class="text-2xl font-bold text-gray-800" id="stat-riwayat">-</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-xl p-5 card">
+          <h3 class="font-semibold text-gray-700 mb-4"><i class="fas fa-chart-bar text-blue-500 mr-2"></i>Distribusi Bobot Kriteria (Default)</h3>
+          <canvas id="chart-bobot" height="200"></canvas>
+        </div>
+        <div class="bg-white rounded-xl p-5 card">
+          <h3 class="font-semibold text-gray-700 mb-4"><i class="fas fa-trophy text-yellow-500 mr-2"></i>Alternatif Terbaik Terpilih</h3>
+          <canvas id="chart-terbaik" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== KRITERIA ===== -->
+    <div id="page-kriteria" class="hidden">
+      <div class="bg-white rounded-xl card overflow-hidden">
+        <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+          <h3 class="font-semibold text-gray-700"><i class="fas fa-list-check text-blue-500 mr-2"></i>Data Kriteria</h3>
+          <button onclick="openModalKriteria()" class="btn-primary text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+            <i class="fas fa-plus"></i> Tambah Kriteria
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-600">
+              <tr>
+                <th class="px-5 py-3 text-left">Kode</th>
+                <th class="px-5 py-3 text-left">Nama Kriteria</th>
+                <th class="px-5 py-3 text-left">Sifat</th>
+                <th class="px-5 py-3 text-left">Bobot Default</th>
+                <th class="px-5 py-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tabel-kriteria"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ALTERNATIF ===== -->
+    <div id="page-alternatif" class="hidden">
+      <div class="bg-white rounded-xl card overflow-hidden">
+        <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+          <h3 class="font-semibold text-gray-700"><i class="fas fa-store text-green-500 mr-2"></i>Data Alternatif Bengkel</h3>
+          <button onclick="openModalAlternatif()" class="btn-success text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+            <i class="fas fa-plus"></i> Tambah Bengkel
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-600">
+              <tr>
+                <th class="px-5 py-3 text-left">Kode</th>
+                <th class="px-5 py-3 text-left">Nama Bengkel</th>
+                <th class="px-5 py-3 text-left">Deskripsi</th>
+                <th class="px-5 py-3 text-left" id="th-nilai-header">Nilai Kriteria</th>
+                <th class="px-5 py-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tabel-alternatif"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RIWAYAT ===== -->
+    <div id="page-riwayat" class="hidden">
+      <div class="bg-white rounded-xl card overflow-hidden">
+        <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+          <h3 class="font-semibold text-gray-700"><i class="fas fa-history text-purple-500 mr-2"></i>Riwayat Perhitungan</h3>
+          <span class="text-gray-400 text-sm">50 data terbaru</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-600">
+              <tr>
+                <th class="px-5 py-3 text-left">No</th>
+                <th class="px-5 py-3 text-left">Pengguna</th>
+                <th class="px-5 py-3 text-left">Alternatif Terbaik</th>
+                <th class="px-5 py-3 text-left">Waktu</th>
+                <th class="px-5 py-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tabel-riwayat"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== MODAL KRITERIA ===== -->
+<div id="modal-kriteria" class="fixed inset-0 modal-overlay z-50 hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl">
+    <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-semibold text-gray-700" id="modal-kriteria-title">Tambah Kriteria</h3>
+      <button onclick="closeModal('modal-kriteria')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <form onsubmit="submitKriteria(event)" class="p-5 space-y-4">
+      <input type="hidden" id="kriteria-id" />
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Kode Kriteria</label>
+        <input type="text" id="kriteria-kode" placeholder="Contoh: C1" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-blue-500" required />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Nama Kriteria</label>
+        <input type="text" id="kriteria-nama" placeholder="Contoh: Harga Servis" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-blue-500" required />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Sifat</label>
+        <select id="kriteria-sifat" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-blue-500" required>
+          <option value="benefit">Benefit (semakin besar semakin baik)</option>
+          <option value="cost">Cost (semakin kecil semakin baik)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Bobot Default (%)</label>
+        <input type="number" id="kriteria-bobot" placeholder="Contoh: 20" min="1" max="100" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-blue-500" required />
+        <p class="text-xs text-gray-400 mt-1">Masukkan dalam persen (1-100)</p>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" onclick="closeModal('modal-kriteria')" class="flex-1 border border-gray-300 text-gray-600 py-2 rounded-lg hover:bg-gray-50">Batal</button>
+        <button type="submit" class="flex-1 btn-primary text-white py-2 rounded-lg font-medium">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== MODAL ALTERNATIF ===== -->
+<div id="modal-alternatif" class="fixed inset-0 modal-overlay z-50 hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-screen overflow-y-auto">
+    <div class="p-5 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white">
+      <h3 class="font-semibold text-gray-700" id="modal-alt-title">Tambah Alternatif</h3>
+      <button onclick="closeModal('modal-alternatif')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <form onsubmit="submitAlternatif(event)" class="p-5 space-y-4">
+      <input type="hidden" id="alt-id" />
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Kode Alternatif</label>
+        <input type="text" id="alt-kode" placeholder="Contoh: A1" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-blue-500" required />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Nama Bengkel</label>
+        <input type="text" id="alt-nama" placeholder="Contoh: San Motor PDG" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-blue-500" required />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Deskripsi (opsional)</label>
+        <textarea id="alt-deskripsi" placeholder="Deskripsi singkat bengkel..." rows="2" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-blue-500 resize-none"></textarea>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-2">Nilai Kriteria (skala 1-5)</label>
+        <div id="form-nilai-kriteria" class="space-y-3"></div>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" onclick="closeModal('modal-alternatif')" class="flex-1 border border-gray-300 text-gray-600 py-2 rounded-lg hover:bg-gray-50">Batal</button>
+        <button type="submit" class="flex-1 btn-success text-white py-2 rounded-lg font-medium">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== MODAL DETAIL RIWAYAT ===== -->
+<div id="modal-riwayat" class="fixed inset-0 modal-overlay z-50 hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl max-h-screen overflow-y-auto">
+    <div class="p-5 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white">
+      <h3 class="font-semibold text-gray-700">Detail Riwayat Perhitungan</h3>
+      <button onclick="closeModal('modal-riwayat')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="detail-riwayat-content" class="p-5"></div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
+  <div class="bg-gray-800 text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3">
+    <i id="toast-icon" class="fas fa-check-circle text-green-400"></i>
+    <span id="toast-msg"></span>
+  </div>
+</div>
+
+<script src="../js/admin.js"></script>
+</body>
+</html>
